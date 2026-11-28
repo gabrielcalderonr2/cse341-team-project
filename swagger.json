@@ -12,6 +12,98 @@
     }
   ],
   "paths": {
+    "/api/trains": {
+      "get": {
+        "summary": "Get a paginated list of trains",
+        "description": "Returns trains with pagination metadata.",
+        "tags": [
+          "Trains"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            },
+            "description": "Page number to retrieve."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            },
+            "description": "Number of trains per page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of trains.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "trains": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "Train information."
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "totalItems": {
+                          "type": "integer",
+                          "example": 15
+                        },
+                        "currentPage": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "itemsPerPage": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 2
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pagination parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "example": "Page must be a positive integer and limit must be between 1 and 100."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stations": {
       "get": {
         "summary": "Get all stations",
@@ -94,45 +186,22 @@
       }
     },
     "/api/ticket-classes": {
-  "get": {
-    "summary": "Get ticket classes",
-    "description": "Returns all ticket classes. An optional day parameter can be provided to retrieve ticket classes available for that day.",
-    "tags": [
-      "Ticket Classes"
-    ],
-    "parameters": [
-      {
-        "in": "query",
-        "name": "day",
-        "required": false,
-        "schema": {
-          "type": "string",
-          "enum": [
-            "monday",
-            "tuesday",
-            "wednesday",
-            "thursday",
-            "friday",
-            "saturday",
-            "sunday"
-          ]
-        },
-        "description": "Optional day of the week to filter available ticket classes."
+      "get": {
+        "summary": "Get all ticket classes",
+        "description": "Returns all available ticket classes.",
+        "tags": [
+          "Ticket Classes"
+        ],
+        "responses": {
+          "200": {
+            "description": "List of ticket classes"
+          },
+          "500": {
+            "description": "Failed to fetch ticket classes"
+          }
+        }
       }
-    ],
-    "responses": {
-  "200": {
-    "description": "List of ticket classes"
-  },
-  "400": {
-    "description": "Invalid day parameter"
-  },
-  "500": {
-    "description": "Failed to fetch ticket classes"
-  }
-}
-  }
-},
+    },
     "/api/ticket-classes/{className}": {
       "get": {
         "summary": "Get a ticket class by name",
