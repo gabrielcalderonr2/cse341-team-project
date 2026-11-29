@@ -121,6 +121,40 @@
     }
 }
 
+.trains-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-md);
+    margin-top: var(--space-xl);
+    padding: var(--space-md) 0;
+
+    span {
+        color: var(--clr-text-primary);
+        font-weight: 600;
+    }
+
+    button {
+        padding: var(--space-sm) var(--space-lg);
+        border: 1px solid #b7c4e8;
+        border-radius: var(--radius-sm);
+        background-color: #eef3ff;
+        color: var(--clr-text-primary);
+        font: inherit;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+    }
+
+    button:hover:not(:disabled) {
+        background-color: #dce6ff;
+    }
+
+    button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
 @media (min-width: 768px) {
     .trains-catalog {
         .trains-grid {
