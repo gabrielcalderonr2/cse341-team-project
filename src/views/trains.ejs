@@ -9,9 +9,72 @@
 
 <section class="trains-catalog">
     <div class="trains-state" id="trains-loading">Loading trains...</div>
-    <div class="trains-state trains-error" id="trains-error" hidden></div>
+<div class="trains-state trains-error" id="trains-error" hidden></div>
 
-    <div class="trains-grid" id="trains-list"></div>
+<!-- Search, filters, and sorting -->
+<form id="trains-search-form" class="trains-filters">
+    <div class="filter-group">
+        <label for="trains-search">Search trains</label>
+        <input
+            type="search"
+            id="trains-search"
+            name="q"
+            placeholder="Search by name, operator, type..."
+        >
+    </div>
+
+    <div class="filter-group">
+        <label for="trains-type">Train type</label>
+        <select id="trains-type" name="type">
+            <option value="">All types</option>
+            <option value="Limited Express">Limited Express</option>
+            <option value="Diesel Limited Express">Diesel Limited Express</option>
+            <option value="Steam Excursion">Steam Excursion</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="trains-operator">Operator</label>
+        <select id="trains-operator" name="operator">
+            <option value="">All operators</option>
+            <option value="JR East">JR East</option>
+            <option value="JR Hokkaido">JR Hokkaido</option>
+            <option value="JR West">JR West</option>
+            <option value="Heritage Partnership">Heritage Partnership</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="trains-sort">Sort by</label>
+        <select id="trains-sort" name="sort">
+            <option value="name">Name</option>
+            <option value="operator">Operator</option>
+            <option value="type">Type</option>
+            <option value="maxSpeedKmh">Top speed</option>
+            <option value="capacity">Capacity</option>
+            <option value="powerSource">Power source</option>
+        </select>
+    </div>
+
+    <div class="filter-group">
+        <label for="trains-order">Order</label>
+        <select id="trains-order" name="order">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+        </select>
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit">Apply filters</button>
+        <button type="button" id="trains-reset">Reset</button>
+    </div>
+</form>
+
+<div class="trains-state" id="trains-empty" hidden>
+    No trains found. Try changing your search or filters.
+</div>
+
+<div class="trains-grid" id="trains-list"></div>
     <div id="trains-pagination" class="trains-pagination"></div>
     <template id="train-card-template">
         <article class="train-card">
