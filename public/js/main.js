@@ -126,33 +126,60 @@ const hookTripsCatalog = async () => {
 };
 
 
+
 const hookTrainsCatalog = async () => {
     const listEl = document.getElementById('trains-list');
     const templateEl = document.getElementById('train-card-template');
     const loadingEl = document.getElementById('trains-loading');
     const errorEl = document.getElementById('trains-error');
+    const emptyEl = document.getElementById('trains-empty');
     const paginationEl = document.getElementById('trains-pagination');
 
-    if (!listEl || !templateEl) {
+    const searchForm = document.getElementById('trains-search-form');
+    const searchInput = document.getElementById('trains-search');
+    const typeSelect = document.getElementById('trains-type');
+    const operatorSelect = document.getElementById('trains-operator');
+    const sortSelect = document.getElementById('trains-sort');
+    const orderSelect = document.getElementById('trains-order');
+    const resetButton = document.getElementById('trains-reset');
+
+    if (
+        !listEl || !templateEl || !searchForm ||
+        !searchInput || !typeSelect || !operatorSelect ||
+        !sortSelect || !orderSelect
+    ) {
         return;
     }
 
     let currentPage = 1;
     const limit = 10;
 
-    const loadTrains = async (page) => {
+    const loadTrains = async (page = 1) => {
         try {
-            if (loadingEl) {
-                loadingEl.hidden = false;
+            if (loadingEl) loadingEl.hidden = false;
+            if (errorEl) errorEl.hidden = true;
+            if (emptyEl) emptyEl.hidden = true;
+
+            const params = new URLSearchParams({
+                page: String(page),
+                limit: String(limit),
+                sort: sortSelect.value,
+                order: orderSelect.value
+            });
+
+            if (searchInput.value.trim()) {
+                params.set('q', searchInput.value.trim());
             }
 
-            if (errorEl) {
-                errorEl.hidden = true;
+            if (typeSelect.value) {
+                params.set('type', typeSelect.value);
             }
 
-            const response = await fetch(
-                `/api/trains?page=${page}&limit=${limit}`
-            );
+            if (operatorSelect.value) {
+                params.set('operator', operatorSelect.value);
+            }
+
+            const response = await fetch(`/api/trains?${params.toString()}`);
 
             if (!response.ok) {
                 throw new Error(`Failed to load trains (${response.status})`);
@@ -173,17 +200,25 @@ const hookTrainsCatalog = async () => {
                 card.querySelector('[data-field="name"]').textContent = train.name;
                 card.querySelector('[data-field="operator"]').textContent = train.operator;
                 card.querySelector('[data-field="type"]').textContent = train.type;
-                card.querySelector('[data-field="speed"]').textContent = `${train.maxSpeedKmh} km/h`;
-                card.querySelector('[data-field="seats"]').textContent = `${train.capacity} seats`;
+                card.querySelector('[data-field="speed"]').textContent =
+                    `${train.maxSpeedKmh} km/h`;
+                card.querySelector('[data-field="seats"]').textContent =
+                    `${train.capacity} seats`;
                 card.querySelector('[data-field="power"]').textContent = train.powerSource;
-                card.querySelector('[data-field="description"]').textContent = train.description;
-                card.querySelector('[data-field="best-for"]').textContent = train.bestFor;
+                card.querySelector('[data-field="description"]').textContent =
+                    train.description;
+                card.querySelector('[data-field="best-for"]').textContent =
+                    train.bestFor;
 
                 fragment.appendChild(card);
             });
 
             listEl.replaceChildren(fragment);
             currentPage = pagination.currentPage;
+
+            if (emptyEl) {
+                emptyEl.hidden = trains.length > 0;
+            }
 
             if (paginationEl) {
                 paginationEl.replaceChildren();
@@ -213,24 +248,30 @@ const hookTrainsCatalog = async () => {
                     nextButton
                 );
             }
-
-            if (loadingEl) {
-                loadingEl.hidden = true;
-            }
         } catch (error) {
             console.error('Error loading trains:', error);
-
-            if (loadingEl) {
-                loadingEl.hidden = true;
-            }
 
             if (errorEl) {
                 errorEl.hidden = false;
                 errorEl.textContent =
                     'Unable to load trains right now. Please try again in a moment.';
             }
+        } finally {
+            if (loadingEl) loadingEl.hidden = true;
         }
     };
+
+    searchForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        loadTrains(1);
+    });
+
+    if (resetButton) {
+        resetButton.addEventListener('click', () => {
+            searchForm.reset();
+            loadTrains(1);
+        });
+    }
 
     await loadTrains(currentPage);
 };

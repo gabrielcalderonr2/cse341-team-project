@@ -14,16 +14,70 @@
   "paths": {
     "/api/trains": {
       "get": {
-        "summary": "Get a paginated list of trains",
-        "description": "Returns trains with pagination metadata.",
+        "summary": "Search, filter, sort, and paginate trains",
+        "description": "Returns trains with optional text search, exact-match filters, sorting, and pagination.",
         "tags": [
           "Trains"
         ],
         "parameters": [
           {
             "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "General text search across train name, operator, type, and description."
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact-match filter for train type."
+          },
+          {
+            "in": "query",
+            "name": "operator",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact-match filter for train operator."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "operator",
+                "type",
+                "maxSpeedKmh",
+                "capacity",
+                "powerSource"
+              ],
+              "default": "name"
+            },
+            "description": "Field used to sort the results."
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "asc"
+            },
+            "description": "Sort direction."
+          },
+          {
+            "in": "query",
             "name": "page",
-            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -34,7 +88,6 @@
           {
             "in": "query",
             "name": "limit",
-            "required": false,
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -46,7 +99,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Paginated list of trains.",
+            "description": "Successfully retrieved matching trains.",
             "content": {
               "application/json": {
                 "schema": {
@@ -63,20 +116,36 @@
                       "type": "object",
                       "properties": {
                         "totalItems": {
-                          "type": "integer",
-                          "example": 15
+                          "type": "integer"
                         },
                         "currentPage": {
-                          "type": "integer",
-                          "example": 1
+                          "type": "integer"
                         },
                         "itemsPerPage": {
-                          "type": "integer",
-                          "example": 10
+                          "type": "integer"
                         },
                         "totalPages": {
-                          "type": "integer",
-                          "example": 2
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "query": {
+                      "type": "object",
+                      "properties": {
+                        "q": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "operator": {
+                          "type": "string"
+                        },
+                        "sort": {
+                          "type": "string"
+                        },
+                        "order": {
+                          "type": "string"
                         }
                       }
                     }
@@ -86,15 +155,14 @@
             }
           },
           "400": {
-            "description": "Invalid pagination parameters.",
+            "description": "Invalid query parameter.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "error": {
-                      "type": "string",
-                      "example": "Page must be a positive integer and limit must be between 1 and 100."
+                      "type": "string"
                     }
                   }
                 }

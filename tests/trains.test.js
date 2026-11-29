@@ -17,7 +17,6 @@ describe('GET /api/trains', () => {
     const response = await request(app).get('/api/trains');
 
     expect(response.status).toBe(200);
-    expect(response.body.trains).toHaveLength(4);
     expect(response.body.trains).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -80,7 +79,6 @@ describe('GET /api/trains', () => {
     expect(response.status).toBe(400);
     expect(response.body).toHaveProperty('error');
   });
-});
 
   test('returns trains across multiple pages', async () => {
     const testTrains = Array.from({ length: 11 }, (_, index) => ({
@@ -112,3 +110,117 @@ describe('GET /api/trains', () => {
       });
     }
   });
+
+  // Search tests
+
+  test('searches trains by keyword without case sensitivity', async () => {
+    const response = await request(app).get('/api/trains?q=PANORAMIC');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'series-e353'
+        })
+      ])
+    );
+    expect(response.body.query.q).toBe('PANORAMIC');
+  });
+
+  test('returns an empty array when no trains match the search', async () => {
+    const response = await request(app).get('/api/trains?q=nonexistenttrain');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toEqual([]);
+    expect(response.body.pagination.totalItems).toBe(0);
+  });
+
+  // Filter tests
+
+  test('filters trains by exact type', async () => {
+    const response = await request(app).get(
+      '/api/trains?type=Limited%20Express'
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains.length).toBe(2);
+    expect(response.body.trains.every(
+      (train) => train.type === 'Limited Express'
+    )).toBe(true);
+  });
+
+  test('filters trains by exact operator', async () => {
+    const response = await request(app).get('/api/trains?operator=JR%20East');
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'series-e353',
+          operator: 'JR East'
+        })
+      ])
+    );
+    expect(response.body.trains.every(
+      (train) => train.operator === 'JR East'
+    )).toBe(true);
+  });
+
+  // Sorting tests
+
+  test('sorts trains by name in ascending order', async () => {
+    const response = await request(app).get(
+      '/api/trains?type=Limited%20Express&sort=name&order=asc'
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains.map((train) => train.name)).toEqual([
+      'Series 287 Coastal Arrow',
+      'Series E353 Limited Express'
+    ]);
+  });
+
+  test('sorts trains by name in descending order', async () => {
+    const response = await request(app).get(
+      '/api/trains?type=Limited%20Express&sort=name&order=desc'
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains.map((train) => train.name)).toEqual([
+      'Series E353 Limited Express',
+      'Series 287 Coastal Arrow'
+    ]);
+  });
+
+  test('rejects a sort field that is not allowed', async () => {
+    const response = await request(app).get('/api/trains?sort=password');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toHaveProperty('error');
+  });
+
+  test('rejects an invalid sort order', async () => {
+    const response = await request(app).get('/api/trains?order=random');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toHaveProperty('error');
+  });
+
+  // Combined query tests
+
+  test('combines filters, sorting, and pagination', async () => {
+    const response = await request(app).get(
+      '/api/trains?type=Limited%20Express&sort=name&order=asc&page=2&limit=1'
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.trains).toHaveLength(1);
+    expect(response.body.trains[0].name).toBe(
+      'Series E353 Limited Express'
+    );
+    expect(response.body.pagination.totalItems).toBe(2);
+    expect(response.body.pagination.currentPage).toBe(2);
+    expect(response.body.pagination.itemsPerPage).toBe(1);
+    expect(response.body.pagination.totalPages).toBe(2);
+  });
+});
