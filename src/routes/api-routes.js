@@ -17,6 +17,9 @@ import {
 import {
   getAllTrips,
   getTripById,
+  createTrip,
+  updateTrip,
+  deleteTrip,
 } from "../controllers/trips.js";
 import { requireApiRole } from '../middleware/auth.js';
 
@@ -36,106 +39,13 @@ router.get('/api/ticket-classes', (req, res, next) => {
   return getAllTicketClasses(req, res, next);
 });
 router.get('/api/ticket-classes/:className', getTicketClassByName);
+
 // Trips API
 router.get("/api/trips", getAllTrips);
 router.get("/api/trips/:id", getTripById);
-
-/**
- * @openapi
- * /api/stations:
- *   get:
- *     summary: Get all stations
- *     description: Returns all railway stations stored in the database.
- *     tags:
- *       - Stations
- *     responses:
- *       200:
- *         description: List of stations
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   name:
- *                     type: string
- *                   prefecture:
- *                     type: string
- *                   region:
- *                     type: string
- *                   facilities:
- *                     type: array
- *                     items:
- *                       type: string
- *                   description:
- *                     type: string
- *       500:
- *         description: Failed to fetch stations
- */
-/**
- * @openapi
- * /api/stations/{id}:
- *   get:
- *     summary: Get a station by ID
- *     description: Returns a specific railway station.
- *     tags:
- *       - Stations
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: Unique station identifier
- *     responses:
- *       200:
- *         description: Station found
- *       404:
- *         description: Station not found
- *       500:
- *         description: Failed to fetch station
- */
-/**
- * @openapi
- * /api/ticket-classes:
- *   get:
- *     summary: Get all ticket classes
- *     description: Returns all available ticket classes.
- *     tags:
- *       - Ticket Classes
- *     responses:
- *       200:
- *         description: List of ticket classes
- *       500:
- *         description: Failed to fetch ticket classes
- */
-
-/**
- * @openapi
- * /api/ticket-classes/{className}:
- *   get:
- *     summary: Get a ticket class by name
- *     description: Returns a ticket class by its class name.
- *     tags:
- *       - Ticket Classes
- *     parameters:
- *       - in: path
- *         name: className
- *         required: true
- *         schema:
- *           type: string
- *         description: Ticket class name (standard, premium, or first)
- *     responses:
- *       200:
- *         description: Ticket class found
- *       404:
- *         description: Ticket class not found
- *       500:
- *         description: Failed to fetch ticket class
- */
+router.post("/api/trips", requireApiRole("admin"), createTrip);
+router.put("/api/trips/:id", requireApiRole("admin"), updateTrip);
+router.delete("/api/trips/:id", requireApiRole("admin"), deleteTrip);
 
 /**
  * @openapi
@@ -208,27 +118,6 @@ router.get("/api/trips/:id", getTripById);
  *     responses:
  *       200:
  *         description: List of schedules for the selected trip
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: integer
- *                   tripId:
- *                     type: string
- *                   departureTime:
- *                     type: string
- *                   arrivalTime:
- *                     type: string
- *                   daysOfWeek:
- *                     type: array
- *                     items:
- *                       type: string
- *                   status:
- *                     type: boolean
  *       500:
  *         description: Failed to fetch schedules
  */
@@ -251,36 +140,6 @@ router.get('/api/trips/:id/schedules', (req, res, next) => {
  *     responses:
  *       200:
  *         description: List of bookings
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   scheduleId:
- *                     type: integer
- *                   tripId:
- *                     type: string
- *                   ticketClass:
- *                     type: string
- *                   selectedDay:
- *                     type: string
- *                   passengers:
- *                     type: array
- *                     items:
- *                       type: object
- *                       properties:
- *                         firstName:
- *                           type: string
- *                         lastName:
- *                           type: string
- *                         email:
- *                           type: string
- *                         phone:
- *                           type: string
  *       500:
  *         description: Failed to fetch bookings
  */
