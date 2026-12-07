@@ -17,7 +17,7 @@ export async function updateTrip(id, tripData) {
   return Trip.findOneAndUpdate(
     { id },
     { $set: tripData },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).lean();
 }
 
