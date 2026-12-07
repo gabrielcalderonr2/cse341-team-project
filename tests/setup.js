@@ -24,6 +24,12 @@ import {
 const connectionString = inject('MONGODB_TEST_URI');
 const databaseName = 'kizuna-rail-test';
 
+// The Express app and Mongo session store read these environment variables
+// when the app module is imported by each test file.
+process.env.MONGODB_URI = connectionString;
+process.env.MONGODB_DB_NAME = databaseName;
+process.env.SESSION_SECRET ||= 'vitest-session-secret';
+
 beforeAll(async () => {
   await connectToDb({
     connectionString,
