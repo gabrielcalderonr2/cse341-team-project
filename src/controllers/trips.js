@@ -4,6 +4,7 @@ import {
   createTrip as insertTrip,
   updateTrip as modifyTrip,
   deleteTrip as removeTrip,
+  getTripsPaginated,
 } from "../models/trips.js";
 
 const editableFields = [
@@ -20,6 +21,8 @@ const editableFields = [
   "operatingMonths",
   "imageUrl",
 ];
+
+const allowedQueryParams = ["page", "limit", "region", "season", "search"];
 
 function pickTripFields(body) {
   return Object.fromEntries(
@@ -64,8 +67,75 @@ export async function tripDetailsPage(req, res) {
 // API Controllers
 export async function getAllTrips(req, res) {
   try {
-    const trips = await findAllTrips();
-    return res.status(200).json(trips);
+    const receivedParams = Object.keys(req.query);
+
+    const unsupportedParams = receivedParams.filter(
+      (param) => !allowedQueryParams.includes(param)
+    );
+
+    if (unsupportedParams.length > 0) {
+      return res.status(400).json({
+        error: "Unsupported query parameters",
+      });
+    }
+
+    // Preserve the original array response when no query parameters are used.
+    if (receivedParams.length === 0) {
+      const trips = await findAllTrips();
+      return res.status(200).json(trips);
+    }
+
+    const pageValue = req.query.page ?? "1";
+    const limitValue = req.query.limit ?? "10";
+
+    if (
+      typeof pageValue !== "string" ||
+      typeof limitValue !== "string" ||
+      !/^[1-9]\d*$/.test(pageValue) ||
+      !/^[1-9]\d*$/.test(limitValue)
+    ) {
+      return res.status(400).json({
+        error: "Page and limit must be positive integers",
+      });
+    }
+
+    const page = Number(pageValue);
+    const limit = Number(limitValue);
+
+    if (!Number.isSafeInteger(page) || !Number.isSafeInteger(limit)) {
+      return res.status(400).json({
+        error: "Invalid pagination values",
+      });
+    }
+
+    if (limit > 100) {
+      return res.status(400).json({
+        error: "Limit cannot exceed 100",
+      });
+    }
+
+    const { region, season, search } = req.query;
+
+    for (const value of [region, season, search]) {
+      if (
+        value !== undefined &&
+        (typeof value !== "string" || value.trim().length === 0)
+      ) {
+        return res.status(400).json({
+          error: "Filters and search must be non-empty strings",
+        });
+      }
+    }
+
+    const result = await getTripsPaginated({
+      page,
+      limit,
+      region: region?.trim(),
+      season: season?.trim(),
+      search: search?.trim(),
+    });
+
+    return res.status(200).json(result);
   } catch (error) {
     console.error("Error fetching trips:", error);
     return res.status(500).json({ error: "Failed to fetch trips" });
@@ -91,58 +161,96 @@ export async function getTripById(req, res) {
 export async function createTrip(req, res) {
   try {
     if (hasInvalidFields(req.body)) {
-      return res.status(400).json({ error: "Request contains unsupported fields" });
+      return res.status(400).json({
+        error: "Request contains unsupported fields",
+      });
     }
 
     const tripData = pickTripFields(req.body);
     const createdTrip = await insertTrip(tripData);
+
     return res.status(201).json(createdTrip);
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ error: "A trip with this ID already exists" });
+      return res.status(409).json({
+        error: "A trip with this ID already exists",
+      });
     }
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ error: "Invalid trip information", details: error.message });
+
+    if (
+      error.name === "ValidationError" ||
+      error.name === "CastError"
+    ) {
+      return res.status(400).json({
+        error: "Invalid trip information",
+        details: error.message,
+      });
     }
+
     console.error("Error creating trip:", error);
-    return res.status(500).json({ error: "Failed to create trip" });
+    return res.status(500).json({
+      error: "Failed to create trip",
+    });
   }
 }
 
 export async function updateTrip(req, res) {
   try {
     if (hasInvalidFields(req.body)) {
-      return res.status(400).json({ error: "Request contains unsupported fields" });
+      return res.status(400).json({
+        error: "Request contains unsupported fields",
+      });
     }
 
     const tripData = pickTripFields(req.body);
+
     if (Object.keys(tripData).length === 0) {
-      return res.status(400).json({ error: "At least one valid trip field is required" });
+      return res.status(400).json({
+        error: "At least one valid trip field is required",
+      });
     }
 
     const updatedTrip = await modifyTrip(req.params.id, tripData);
+
     if (!updatedTrip) {
-      return res.status(404).json({ error: "Trip not found" });
+      return res.status(404).json({
+        error: "Trip not found",
+      });
     }
 
     return res.status(200).json(updatedTrip);
   } catch (error) {
     if (error.code === 11000) {
-      return res.status(409).json({ error: "A trip with this ID already exists" });
+      return res.status(409).json({
+        error: "A trip with this ID already exists",
+      });
     }
-    if (error.name === "ValidationError" || error.name === "CastError") {
-      return res.status(400).json({ error: "Invalid trip information", details: error.message });
+
+    if (
+      error.name === "ValidationError" ||
+      error.name === "CastError"
+    ) {
+      return res.status(400).json({
+        error: "Invalid trip information",
+        details: error.message,
+      });
     }
+
     console.error("Error updating trip:", error);
-    return res.status(500).json({ error: "Failed to update trip" });
+    return res.status(500).json({
+      error: "Failed to update trip",
+    });
   }
 }
 
 export async function deleteTrip(req, res) {
   try {
     const deletedTrip = await removeTrip(req.params.id);
+
     if (!deletedTrip) {
-      return res.status(404).json({ error: "Trip not found" });
+      return res.status(404).json({
+        error: "Trip not found",
+      });
     }
 
     return res.status(200).json({
@@ -151,6 +259,8 @@ export async function deleteTrip(req, res) {
     });
   } catch (error) {
     console.error("Error deleting trip:", error);
-    return res.status(500).json({ error: "Failed to delete trip" });
+    return res.status(500).json({
+      error: "Failed to delete trip",
+    });
   }
 }
