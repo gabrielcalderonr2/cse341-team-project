@@ -106,10 +106,10 @@ These shared-repository reviews are distinct from the implementation work in my 
 
 ## 7. Current individual contribution
 
-I created branch w06/feature-set-1-trips-tests and opened draft PR #14:
+I created branch w06/feature-set-1-trips-tests and opened PR #14, which is now ready for review:
 
 https://github.com/gabrielcalderonr2/cse341-team-project/pull/14
 
-The PR adds automated read tests for the Trips API. It reuses the existing Vitest, Supertest, and MongoDB Memory Server setup and does not change shared configuration.
+The PR adds automated read tests for the Trips API. It reuses the existing Vitest, Supertest, and MongoDB Memory Server setup. The test command was also updated to run Vitest without loading the local .env file.
 
-The PR remains a draft until npm test and npm run lint are run locally and any failures are addressed.
+Local validation completed successfully: npm test passed and npm run lint passed. The PR is open and marked ready for review.
