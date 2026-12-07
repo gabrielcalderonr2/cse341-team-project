@@ -47,26 +47,83 @@ router.post("/api/trips", requireApiRole("admin"), createTrip);
 router.put("/api/trips/:id", requireApiRole("admin"), updateTrip);
 router.delete("/api/trips/:id", requireApiRole("admin"), deleteTrip);
 
+
 /**
  * @openapi
  * /api/trips:
  *   get:
  *     summary: Get all trips
- *     description: Returns all scenic train trips stored in the database.
+ *     description: Returns all scenic train trips. Supports pagination, region and season filters, and keyword search.
  *     tags:
  *       - Trips
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number.
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of trips per page.
+ *       - in: query
+ *         name: region
+ *         schema:
+ *           type: string
+ *         description: Filter trips by region.
+ *       - in: query
+ *         name: season
+ *         schema:
+ *           type: string
+ *         description: Filter trips by best season.
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search trips by keyword.
  *     responses:
  *       200:
- *         description: List of trips
+ *         description: Trips retrieved successfully. Without query parameters, returns an array. With query parameters, returns paginated results.
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 type: object
+ *               oneOf:
+ *                 - type: array
+ *                   items:
+ *                     type: object
+ *                 - type: object
+ *                   properties:
+ *                     data:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                     pagination:
+ *                       type: object
+ *                       properties:
+ *                         currentPage:
+ *                           type: integer
+ *                         pageSize:
+ *                           type: integer
+ *                         totalItems:
+ *                           type: integer
+ *                         totalPages:
+ *                           type: integer
+ *                         hasNextPage:
+ *                           type: boolean
+ *                         hasPreviousPage:
+ *                           type: boolean
+ *       400:
+ *         description: Invalid or unsupported query parameters.
  *       500:
- *         description: Failed to fetch trips
+ *         description: Failed to fetch trips.
  */
+
 
 /**
  * @openapi
