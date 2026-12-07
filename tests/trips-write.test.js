@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import app from "../app.js";
 import { getRoleByName } from "../src/models/roles.js";
 import { createUser } from "../src/models/users.js";
+import { getTripById } from "../src/models/trips.js";
 
 const tripPayload = {
   id: "test-mountain-route",
@@ -75,11 +76,33 @@ describe("Trips API write operations", () => {
       })
     );
 
-    const persistedTrip = await request(app)
-      .get(`/api/trips/${tripPayload.id}`);
+    const persistedTrip = await getTripById(tripPayload.id);
 
-    expect(persistedTrip.status).toBe(200);
-    expect(persistedTrip.body.id).toBe(tripPayload.id);
+    expect(persistedTrip).toEqual(
+      expect.objectContaining({
+        id: tripPayload.id,
+        name: tripPayload.name,
+        region: tripPayload.region,
+      })
+    );
+  });
+
+  test("rejects trip updates when the requester is not authenticated", async () => {
+    const response = await request(app)
+      .put("/api/trips/alpine-panorama")
+      .send({ name: "Unauthorized Update" });
+
+    expect(response.status).toBe(401);
+  });
+
+  test("rejects trip updates for a standard user", async () => {
+    const userAgent = await createAgentWithRole("user", "trips-user");
+
+    const response = await userAgent
+      .put("/api/trips/alpine-panorama")
+      .send({ name: "Unauthorized Update" });
+
+    expect(response.status).toBe(403);
   });
 
   test("allows an administrator to update a trip and persists the changes", async () => {
@@ -96,9 +119,10 @@ describe("Trips API write operations", () => {
       })
     );
 
-    const persistedTrip = await request(app).get("/api/trips/alpine-panorama");
-    expect(persistedTrip.body.name).toBe("Updated Alpine Panorama");
-    expect(persistedTrip.body.distance).toBe(195);
+    const persistedTrip = await getTripById("alpine-panorama");
+
+    expect(persistedTrip.name).toBe("Updated Alpine Panorama");
+    expect(persistedTrip.distance).toBe(195);
   });
 
   test("returns 404 when an administrator updates a trip that does not exist", async () => {
@@ -110,13 +134,34 @@ describe("Trips API write operations", () => {
     expect(response.body).toEqual({ error: "Trip not found" });
   });
 
+  test("rejects trip deletion when the requester is not authenticated", async () => {
+    const response = await request(app).delete(
+      "/api/trips/alpine-panorama"
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  test("rejects trip deletion for a standard user", async () => {
+    const userAgent = await createAgentWithRole("user", "trips-user");
+
+    const response = await userAgent.delete(
+      "/api/trips/alpine-panorama"
+    );
+
+    expect(response.status).toBe(403);
+  });
+
   test("allows an administrator to delete a trip and verifies it is removed", async () => {
-    const response = await adminAgent.delete("/api/trips/alpine-panorama");
+    const response = await adminAgent.delete(
+      "/api/trips/alpine-panorama"
+    );
 
     expect(response.status).toBe(200);
     expect(response.body.message).toBe("Trip deleted successfully");
 
-    const deletedTrip = await request(app).get("/api/trips/alpine-panorama");
-    expect(deletedTrip.status).toBe(404);
+    const deletedTrip = await getTripById("alpine-panorama");
+
+    expect(deletedTrip).toBeNull();
   });
 });
