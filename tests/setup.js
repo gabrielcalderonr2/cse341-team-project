@@ -24,6 +24,12 @@ import {
 const connectionString = inject('MONGODB_TEST_URI');
 const databaseName = 'kizuna-rail-test';
 
+// app.js creates the session store when the test modules are imported.
+// Point it to the in-memory MongoDB instance before those imports happen.
+process.env.MONGODB_URI = connectionString;
+process.env.MONGODB_DB_NAME = databaseName;
+process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'test-session-secret';
+
 beforeAll(async () => {
   await connectToDb({
     connectionString,
