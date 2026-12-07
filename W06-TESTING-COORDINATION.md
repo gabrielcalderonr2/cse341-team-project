@@ -16,9 +16,11 @@ Our team has four members. I propose assigning the first four feature sets and d
    - Add and maintain automated read tests.
    - Identify additional behaviors only after confirming the corresponding API routes exist.
 
-2. **Feature Set 2 – Users API: Teammate 2 (proposed; confirmation pending)**
-   - Inspect the existing user routes and authentication behavior.
-   - Test user access, response codes, and role restrictions that are implemented.
+2. **Feature Set 2 – Users API / Authentication: Gabriel Calderón (independent implementation)**
+   - The current API router does not register /api/users endpoints.
+   - The application does implement web authentication routes under /auth.
+   - Add tests for the existing registration and login pages and their server-side input validation.
+   - Do not describe these tests as Users API endpoint coverage.
 
 3. **Feature Set 3 – Bookings API: Teammate 3 (proposed; confirmation pending)**
    - Inspect GET /api/bookings.
@@ -51,7 +53,7 @@ The Trips API currently exposes read routes. Pagination, keyword search, filteri
 - GET /api/bookings (protected by requireApiRole('admin'))
 - GET /api/trains
 
-The API route file does not register a Users API endpoint in the current implementation. The Users feature owner should inspect the authentication and user controllers before defining test cases.
+The API route file does not register a Users API endpoint in the current implementation. User registration, login, and logout are implemented as web routes under /auth in src/routes/auth-routes.js and src/controllers/auth.js. The authentication flow uses the users and roles models and stores the authenticated user in the session. The current individual test scope covers the registration and login pages and validation responses; it does not claim coverage of a Users REST API.
 
 ## 3. Numbered Trips testing tasks and tracking
 
@@ -113,3 +115,18 @@ https://github.com/gabrielcalderonr2/cse341-team-project/pull/14
 The PR adds automated read tests for the Trips API. It reuses the existing Vitest, Supertest, and MongoDB Memory Server setup. The test command was also updated to run Vitest without loading the local .env file.
 
 Local validation completed successfully: npm test passed and npm run lint passed. The PR is open and marked ready for review.
+
+
+## 8. Authentication test contribution
+
+Branch: w06/feature-set-2-auth-tests
+
+The new tests in tests/auth.test.js cover:
+- GET /auth/register returns the registration page.
+- POST /auth/register rejects missing required fields.
+- POST /auth/register rejects passwords shorter than eight characters.
+- POST /auth/register rejects mismatched passwords.
+- GET /auth/login returns the login page.
+- POST /auth/login rejects missing credentials.
+
+These tests cover existing web authentication behavior only. They do not test successful registration, successful login, logout, or a REST Users API. Those behaviors require additional setup and should be added only when the test environment can exercise them safely and reliably.
